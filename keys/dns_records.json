@@ -1,0 +1,35 @@
+{
+  "domain": "example.com",
+  "spf": {
+    "record_name": "example.com",
+    "record_type": "TXT",
+    "value": "v=spf1 ip4:192.0.2.1 include:_spf.example.com -all"
+  },
+  "dkim": {
+    "selector": "mail",
+    "record_name": "mail._domainkey.example.com",
+    "record_type": "TXT",
+    "key_type": "rsa",
+    "value": "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5mzUTrePzJ4ZLRLD1kVHSziCtK6g2cf/eOBqlqpxr9Lc4t5GFCd1b9ymzOH2scrYHpZTWjfhbwBlMb5/xcsUaWa0+zuBetbENafrDPswsshoM1+w4GdTLEtWbIF310RXPajLbDU2xD14UEtDA41pDXEamJ3VX5cWRrhCsz0VW6Dg65WkoPmQ1d82Hn10YJNYhmYuFuDhSjzkAVmPz3soYOvbfsh7UvpSDCfqlw3JyPY6glE3Qs9DNR3qkC5qx98ULPqtOQi8toctY28D9zljhi2BVoiPUK+96xoP3eDvKbPWs5Ohb7ih56ZEh3Ri8jN5LQGf6dPFpFx+i2kc9gXzmQIDAQAB"
+  },
+  "dmarc": {
+    "record_name": "_dmarc.example.com",
+    "record_type": "TXT",
+    "progression": [
+      {
+        "stage": "monitoring",
+        "policy": "none",
+        "description": "Collect aggregate reports without impacting mail delivery.",
+        "value": "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com; pct=100"
+      },
+      {
+        "stage": "strict_enforcement",
+        "policy": "reject",
+        "description": "Reject unauthenticated messages with strict DKIM and SPF alignment.",
+        "value": "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.com; pct=100; adkim=s; aspf=s"
+      }
+    ],
+    "monitoring": "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com; pct=100",
+    "strict_enforcement": "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.com; pct=100; adkim=s; aspf=s"
+  }
+}
