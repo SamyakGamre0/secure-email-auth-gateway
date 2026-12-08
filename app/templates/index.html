@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Email Authentication Gateway (SPF / DKIM / DMARC)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-cyan-500/30">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <!-- Header -->
+    <header class="border-b border-slate-800 pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold tracking-wide uppercase mb-3">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          Cryptographic Mail Inspection
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          Secure Email Authentication Gateway (SPF / DKIM / DMARC)
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Inspect RFC 5322 email headers, validate sender IPs against SPF, verify RSA-SHA256 DKIM signatures, and enforce DMARC alignment.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start md:self-auto bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+        <label for="dmarcMode" class="text-xs font-medium text-slate-400 whitespace-nowrap">DMARC Policy Mode:</label>
+        <select id="dmarcMode" class="bg-slate-950 text-slate-200 text-xs font-medium rounded border border-slate-700 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+          <option value="strict_enforcement" selected>Strict Enforcement (p=reject)</option>
+          <option value="monitoring">Monitoring (p=none)</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Input & Sample Controls -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <span class="text-sm font-semibold text-slate-300">Quick-Load Adversarial &amp; Valid Test Vectors</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="loadSample('1')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+            Load Legitimate Email
+          </button>
+          <button type="button" onclick="loadSample('2')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+            Load SPF Spoofed
+          </button>
+          <button type="button" onclick="loadSample('3')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30 hover:bg-orange-500/25 transition">
+            Load DKIM Tampered
+          </button>
+          <button type="button" onclick="loadSample('4')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+            Load DMARC Reject
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label for="rawEmailInput" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+          Raw Email Source / RFC 5322 Headers
+        </label>
+        <textarea
+          id="rawEmailInput"
+          rows="12"
+          placeholder="Paste raw RFC 5322 email source (including Return-Path, Received, DKIM-Signature, From, To, Subject, Date, and body) or click a sample button above..."
+          class="w-full rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-xs leading-relaxed p-4 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 placeholder:text-slate-600"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="errorBanner" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2"></div>
+        <div class="flex items-center gap-3 ml-auto">
+          <button type="button" onclick="clearWorkspace()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 transition">
+            Clear
+          </button>
+          <button type="button" id="analyzeBtn" onclick="analyzeEmail()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] transition shadow-lg shadow-cyan-500/20">
+            Analyze Headers
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="hidden space-y-6">
+      <!-- Big Verdict Banner -->
+      <div id="verdictBanner" class="rounded-2xl border p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider opacity-80">Gateway Security Verdict</div>
+          <div id="verdictTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight"></div>
+          <p id="verdictSubtitle" class="text-sm opacity-90"></p>
+        </div>
+        <div id="verdictPill" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold tracking-wider uppercase border self-start sm:self-center"></div>
+      </div>
+
+      <!-- Message Metadata Strip -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">From</div>
+          <div id="metaFrom" class="text-slate-200 font-medium break-all mt-1">-</div>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">To</div>
+          <div id="metaTo" class="text-slate-200 font-medium break-all mt-1">-</div>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Subject</div>
+          <div id="metaSubject" class="text-slate-200 font-medium break-words mt-1">-</div>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Date</div>
+          <div id="metaDate" class="text-slate-200 font-medium break-words mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- 3 Side-by-Side Protocol Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- SPF Check Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">SPF Check</h2>
+              <span id="spfBadge" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase border"></span>
+            </div>
+            <dl class="mt-4 space-y-2.5 text-sm">
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">Sender IP</dt>
+                <dd id="spfIp" class="font-mono text-slate-200 text-right">-</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">MailFrom Domain</dt>
+                <dd id="spfDomain" class="font-mono text-slate-200 text-right break-all">-</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+            <span class="text-slate-500 font-semibold uppercase block mb-1">Evaluation Reason</span>
+            <span id="spfReason">-</span>
+          </div>
+        </div>
+
+        <!-- DKIM Signature Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">DKIM Signature</h2>
+              <span id="dkimBadge" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase border"></span>
+            </div>
+            <dl class="mt-4 space-y-2.5 text-sm">
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">Selector (s=)</dt>
+                <dd id="dkimSelector" class="font-mono text-slate-200 text-right">-</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">Signing Domain (d=)</dt>
+                <dd id="dkimDomain" class="font-mono text-slate-200 text-right break-all">-</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">Signature Valid</dt>
+                <dd id="dkimValid" class="font-mono font-semibold text-right">-</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+            <span class="text-slate-500 font-semibold uppercase block mb-1">Cryptographic Integrity</span>
+            <span id="dkimNote">-</span>
+          </div>
+        </div>
+
+        <!-- DMARC Policy Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">DMARC Policy</h2>
+              <span id="dmarcBadge" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase border"></span>
+            </div>
+            <dl class="mt-4 space-y-2.5 text-sm">
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">Policy Applied</dt>
+                <dd id="dmarcPolicy" class="font-mono text-slate-200 text-right uppercase">-</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">SPF Alignment</dt>
+                <dd id="dmarcAlignSpf" class="font-semibold text-right">-</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-slate-800/80 pb-2">
+                <dt class="text-slate-400">DKIM Alignment</dt>
+                <dd id="dmarcAlignDkim" class="font-semibold text-right">-</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+            <span class="text-slate-500 font-semibold uppercase block mb-1">Disposition</span>
+            <span id="dmarcDisposition">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expandable Raw Authentication Headers -->
+      <details class="group bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+        <summary class="cursor-pointer px-5 py-4 flex items-center justify-between text-sm font-semibold text-slate-200 hover:bg-slate-800/50 transition select-none">
+          <span>Extracted Raw Authentication Headers</span>
+          <span id="headerCount" class="text-xs font-mono text-cyan-400">0 headers</span>
+        </summary>
+        <div id="rawHeadersContainer" class="border-t border-slate-800 divide-y divide-slate-800/80 bg-slate-950/70"></div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    function showError(message) {
+      const banner = document.getElementById("errorBanner");
+      if (!message) {
+        banner.classList.add("hidden");
+        banner.textContent = "";
+        return;
+      }
+      banner.textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    function applyStatusBadge(el, status) {
+      const normalized = (status || "").toLowerCase();
+      el.textContent = status || "Unknown";
+      el.className = "px-2.5 py-1 rounded-full text-xs font-bold uppercase border ";
+      if (normalized === "pass" || normalized === "passed") {
+        el.className += "bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
+      } else if (normalized === "softfail" || normalized === "quarantined") {
+        el.className += "bg-amber-500/15 text-amber-300 border-amber-500/40";
+      } else {
+        el.className += "bg-rose-500/15 text-rose-300 border-rose-500/40";
+      }
+    }
+
+    async function loadSample(sampleId) {
+      showError("");
+      try {
+        const resp = await fetch(`/api/samples/${encodeURIComponent(sampleId)}`);
+        if (!resp.ok) {
+          throw new Error(`Failed to load sample ${sampleId} (${resp.status})`);
+        }
+        const rawText = await resp.text();
+        document.getElementById("rawEmailInput").value = rawText;
+        await analyzeEmail();
+      } catch (err) {
+        showError(err.message || "Unable to fetch sample.");
+      }
+    }
+
+    function clearWorkspace() {
+      showError("");
+      document.getElementById("rawEmailInput").value = "";
+      document.getElementById("resultsSection").classList.add("hidden");
+    }
+
+    async function analyzeEmail() {
+      showError("");
+      const rawEmail = document.getElementById("rawEmailInput").value;
+      const dmarcMode = document.getElementById("dmarcMode").value;
+      if (!rawEmail.trim()) {
+        showError("Please paste raw email headers or load a sample first.");
+        return;
+      }
+
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+
+      try {
+        const resp = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_email: rawEmail, dmarc_mode: dmarcMode }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Analysis request failed.");
+        }
+        renderResults(data);
+      } catch (err) {
+        showError(err.message || "Error analyzing email.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze Headers";
+      }
+    }
+
+    function renderResults(data) {
+      const resultsSection = document.getElementById("resultsSection");
+      resultsSection.classList.remove("hidden");
+
+      const verdict = data.dmarc.final_verdict;
+      const banner = document.getElementById("verdictBanner");
+      const title = document.getElementById("verdictTitle");
+      const subtitle = document.getElementById("verdictSubtitle");
+      const pill = document.getElementById("verdictPill");
+
+      if (verdict === "PASSED") {
+        banner.className = "rounded-2xl border p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl bg-emerald-500/10 border-emerald-500/40 text-emerald-100";
+        pill.className = "inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold tracking-wider uppercase border bg-emerald-500/20 border-emerald-400/50 text-emerald-200 self-start sm:self-center";
+        pill.textContent = "GREEN • AUTHENTICATED";
+        title.textContent = "Authenticated (PASSED)";
+        subtitle.textContent = data.dkim.signature_valid
+          ? "Message passed SPF, DKIM cryptographic verification, and DMARC alignment."
+          : "DMARC passed via aligned SPF, though DKIM signature verification failed (review DKIM tampering alert).";
+      } else if (verdict === "QUARANTINED") {
+        banner.className = "rounded-2xl border p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl bg-amber-500/10 border-amber-500/40 text-amber-100";
+        pill.className = "inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold tracking-wider uppercase border bg-amber-500/20 border-amber-400/50 text-amber-200 self-start sm:self-center";
+        pill.textContent = "YELLOW • QUARANTINED";
+        title.textContent = "Quarantined (Spam / Hold)";
+        subtitle.textContent = "Authentication or domain alignment failed; DMARC policy p=quarantine routed message to quarantine.";
+      } else {
+        banner.className = "rounded-2xl border p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl bg-rose-500/10 border-rose-500/40 text-rose-100";
+        pill.className = "inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold tracking-wider uppercase border bg-rose-500/20 border-rose-400/50 text-rose-200 self-start sm:self-center";
+        pill.textContent = "RED • SPOOFED / REJECTED";
+        title.textContent = "Spoofed / Rejected (REJECTED)";
+        subtitle.textContent = "Message failed authentication and alignment checks; blocked under DMARC p=reject enforcement.";
+      }
+
+      // Header metadata
+      document.getElementById("metaFrom").textContent = data.headers.from || "-";
+      document.getElementById("metaTo").textContent = data.headers.to || "-";
+      document.getElementById("metaSubject").textContent = data.headers.subject || "-";
+      document.getElementById("metaDate").textContent = data.headers.date || "-";
+
+      // SPF card
+      applyStatusBadge(document.getElementById("spfBadge"), data.spf.status);
+      document.getElementById("spfIp").textContent = data.spf.ip || "Not Found";
+      document.getElementById("spfDomain").textContent = data.spf.domain || "None";
+      document.getElementById("spfReason").textContent = data.spf.reason || "-";
+
+      // DKIM card
+      applyStatusBadge(document.getElementById("dkimBadge"), data.dkim.status);
+      document.getElementById("dkimSelector").textContent = data.dkim.selector || "None";
+      document.getElementById("dkimDomain").textContent = data.dkim.domain || "None";
+      const dkimValidEl = document.getElementById("dkimValid");
+      dkimValidEl.textContent = data.dkim.signature_valid ? "TRUE" : "FALSE";
+      dkimValidEl.className = data.dkim.signature_valid
+        ? "font-mono font-semibold text-right text-emerald-400"
+        : "font-mono font-semibold text-right text-rose-400";
+      document.getElementById("dkimNote").textContent = data.dkim.signature_valid
+        ? "RSA-SHA256 signature and body hash verified against domain public key."
+        : (data.dkim.selector
+            ? "Signature or body hash verification failed (tampered payload or unauthorized key)."
+            : "No DKIM-Signature header present on this message.");
+
+      // DMARC card
+      applyStatusBadge(document.getElementById("dmarcBadge"), data.dmarc.status);
+      document.getElementById("dmarcPolicy").textContent = `p=${data.dmarc.policy_applied}`;
+      const alignSpfEl = document.getElementById("dmarcAlignSpf");
+      alignSpfEl.textContent = data.dmarc.alignment_spf ? "Aligned" : "Unaligned";
+      alignSpfEl.className = data.dmarc.alignment_spf ? "font-semibold text-right text-emerald-400" : "font-semibold text-right text-rose-400";
+
+      const alignDkimEl = document.getElementById("dmarcAlignDkim");
+      alignDkimEl.textContent = data.dmarc.alignment_dkim ? "Aligned" : "Unaligned";
+      alignDkimEl.className = data.dmarc.alignment_dkim ? "font-semibold text-right text-emerald-400" : "font-semibold text-right text-rose-400";
+
+      document.getElementById("dmarcDisposition").textContent =
+        `Status: ${data.dmarc.status} | Policy: p=${data.dmarc.policy_applied} | Verdict: ${data.dmarc.final_verdict}`;
+
+      // Extracted raw authentication headers
+      const headers = data.raw_auth_headers || [];
+      document.getElementById("headerCount").textContent = `${headers.length} header${headers.length === 1 ? "" : "s"}`;
+      const container = document.getElementById("rawHeadersContainer");
+      container.replaceChildren();
+
+      if (headers.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "p-4 text-xs text-slate-500";
+        empty.textContent = "No authentication or trace headers extracted.";
+        container.appendChild(empty);
+      } else {
+        for (const hdr of headers) {
+          const row = document.createElement("div");
+          row.className = "px-5 py-3 flex flex-col sm:flex-row sm:gap-4 text-xs font-mono";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "sm:w-44 shrink-0 font-semibold text-cyan-300";
+          nameEl.textContent = hdr.name;
+
+          const valEl = document.createElement("div");
+          valEl.className = "text-slate-300 break-all whitespace-pre-wrap";
+          valEl.textContent = hdr.value;
+
+          row.appendChild(nameEl);
+          row.appendChild(valEl);
+          container.appendChild(row);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+
