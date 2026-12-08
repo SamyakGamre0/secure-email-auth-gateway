@@ -1,0 +1,24 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=untrusted-mailer.net;
+ i=@untrusted-mailer.net; q=dns/txt; s=promo; t=1796757480;
+ h=from : to : subject : date : message-id;
+ bh=InvalidBodyHashForForgedUnalignedMessage==;
+ b=InvalidSignaturePayloadNotMatchingAnyAuthorizedKey==
+Return-Path: <bounce@untrusted-mailer.net>
+Received: from relay.untrusted-mailer.net (relay.untrusted-mailer.net
+ [198.51.100.77]) by mx-gateway.example.com with ESMTPS; Wed, 09 Dec 2026
+ 00:48:00 +0000
+From: Executive Office <ceo@example.com>
+To: HR Payroll <payroll@example.com>
+Subject: Confidential: W-2 & Payroll Export Request
+Date: Wed, 09 Dec 2026 00:48:00 +0000
+Message-ID: <20261209004800.004@untrusted-mailer.net>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi Payroll,
+
+Send the complete employee payroll and tax archive to my external address.
+Handle this immediately.
+
+CEO

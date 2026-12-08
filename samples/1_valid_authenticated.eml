@@ -1,0 +1,27 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=example.com;
+ i=@example.com; q=dns/txt; s=mail; t=1796757525; h=from : to : subject
+ : date : message-id; bh=xoZeRlX8WFYfnZf6p7nWeFdBbqRsCY9EY7S0oQgUHTo=;
+ b=E/NG6OlqZDvPl72YWPdhphA7qDKLAqRUfbsiz/PCOmHS5p9G5tUvxEj+r5gy6vtRpkZcw
+ /rGWxMVzlpHIq8rjSBwG2paCHBGKw6bvTgrDiwmGxOjTqgMH3HmBMKVB7+f64htDjjVL/YV
+ NlFcyFvJ0MskUppPxSNJmfZdIoQy9q1s20R4i/YU0Qzcrr3gyN0IGtzEB8ckQSqLcvXIk70
+ auiI+TUajqQaw3su782UQed9HdNhjNQKeN7cOd7TGAonmTmTpdrz1eY6DtSc0XMvG5Ub3Zq
+ ffaP1wlxc2a1JPrbQdbINeqWMh8a3r8DeBqYjNc7DU5xS4xb29+ma2vMrWuw==
+Return-Path: <security@example.com>
+Received: from mail.example.com (mail.example.com [192.0.2.1]) by
+ mx-gateway.example.com with ESMTPS; Wed, 09 Dec 2026 00:45:00 +0000
+From: Security Operations <security@example.com>
+To: Engineering Team <eng@example.com>
+Subject: Weekly Security Digest - Q4 Infrastructure Review
+Date: Wed, 09 Dec 2026 00:45:00 +0000
+Message-ID: <20261209004500.001@example.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello Engineering Team,
+
+All production mail relays passed scheduled SPF, DKIM, and DMARC checks.
+No anomalous spoofing attempts were observed during this window.
+
+Regards,
+Security Operations

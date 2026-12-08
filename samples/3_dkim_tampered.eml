@@ -1,0 +1,27 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=example.com;
+ i=@example.com; q=dns/txt; s=mail; t=1796757525; h=from : to : subject
+ : date : message-id; bh=p2ngtGg1Chk6aYxXZWAyCqZTUCzm+NC+lQnigwCFhvE=;
+ b=lbRVYNIZGTnm9Vdhby6KIrnTnQ9twy3qL6I30JpMDuBQcVKhklEhXXh06swYgvFKMIvZ/
+ WxtsknBqK314Ho0jaoewVJIoUi0UPeG7lRpSPsPqReTMAsYhGqYyD4gbEqVel1RG/Aevw/J
+ j963uJSSYk6bU/G5uz7cUptlAiY2ZIKHdwyAWJ2lFrrFVrws1kEVaB6kKrX7k3czyS73pJp
+ EFmUhvsRT2a6g7KVub3SN65yukdn2WO0BaKpfH+LXsdezrXmlzYp2Gl2AJTMl98QuJceBbZ
+ Qm6gl3RKh2uPbzS5QPuVOX5xf1OGFjZuBunYcsMmDp2aRC9e4xbPsdPVXiQA==
+Return-Path: <billing@example.com>
+Received: from mail.example.com (mail.example.com [192.0.2.1]) by
+ mx-gateway.example.com with ESMTPS; Wed, 09 Dec 2026 00:47:00 +0000
+From: Billing Department <billing@example.com>
+To: Vendor Relations <vendors@example.com>
+Subject: Invoice #INV-2026-884 Remittance Confirmation [UPDATED ACCOUNT]
+Date: Wed, 09 Dec 2026 00:47:00 +0000
+Message-ID: <20261209004700.003@example.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Dear Partner,
+
+Remittance for Invoice #INV-2026-884 should be sent to:
+Account Number: 999888777666 (Offshore Redirect Account)
+
+Thank you,
+Billing Department

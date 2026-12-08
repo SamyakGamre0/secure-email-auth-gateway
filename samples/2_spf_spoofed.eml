@@ -1,0 +1,20 @@
+Return-Path: <finance@example.com>
+Received: from unknown-relay.attacker.invalid (unknown-relay.attacker.invalid
+ [203.0.113.50]) by mx-gateway.example.com with ESMTPS; Wed, 09 Dec 2026
+ 00:46:00 +0000
+From: Corporate Finance <finance@example.com>
+To: Accounts Payable <ap@example.com>
+Subject: URGENT: Immediate Wire Transfer Approval Required
+Date: Wed, 09 Dec 2026 00:46:00 +0000
+Message-ID: <20261209004600.002@example.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi AP Team,
+
+Please process an urgent vendor settlement of $48,500 today.
+Confirm once the wire reference is generated.
+
+Thanks,
+Finance Desk
